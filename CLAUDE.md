@@ -14,6 +14,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Type analysis: `mix dialyzer` (PLT stored under `priv/plts/`)
 - Generate docs: `mix docs`
 - Check unused deps: `mix deps.unlock --check-unused`
+- Check for retired packages and security advisories: `mix hex.audit`
+  (fix with `mix deps.update <package>`)
 - Check endpoints against BambooHR's OpenAPI spec: `elixir scripts/spec_drift.exs [SPEC_URL_OR_PATH]`
 
 ## Spec drift check
@@ -265,8 +267,8 @@ Company / Datasets / Employee / Files / Hiring / Metadata / Reports / Tables / T
   `compatibility-and-deprecations.md`.
   The test job only compiles and runs tests; every cell does the same.
 - `lint` is its own job: `mix deps.get --check-locked`,
-  `mix format --check-formatted`, `mix deps.unlock --check-unused` and
-  `mix credo --strict`. It fetches all deps, not just `--only test`, so
+  `mix format --check-formatted`, `mix deps.unlock --check-unused`,
+  `mix hex.audit` and `mix credo --strict`. It fetches all deps, not just `--only test`, so
   the lock and unused-dep checks see the whole `mix.lock`.
   `mix deps.get --check-locked` is the fetch step itself and runs on
   every run, cache hit or not. Never put a plain `mix deps.get` before
