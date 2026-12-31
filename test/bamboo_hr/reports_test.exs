@@ -1,8 +1,8 @@
 defmodule BambooHR.ReportsTest do
-  use BambooHR.BypassCase, async: true
+  use BambooHR.HTTPCase, async: true
 
   describe "list_reports/2" do
-    test "successfully retrieves reports with no params", %{bypass: bypass, config: config} do
+    test "successfully retrieves reports with no params", %{config: config} do
       reports_data = %{
         "reports" => [%{"id" => 42, "name" => "Headcount by Department"}],
         "pagination" => %{
@@ -14,8 +14,7 @@ defmodule BambooHR.ReportsTest do
         }
       }
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/custom-reports",
         fn conn ->
@@ -30,9 +29,8 @@ defmodule BambooHR.ReportsTest do
       assert {:ok, ^reports_data} = BambooHR.Reports.list_reports(config)
     end
 
-    test "forwards optional pagination params", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "forwards optional pagination params", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/custom-reports",
         fn conn ->
@@ -48,11 +46,10 @@ defmodule BambooHR.ReportsTest do
                BambooHR.Reports.list_reports(config, %{"page" => 2, "page_size" => 100})
     end
 
-    test "handles feature-disabled error", %{bypass: bypass, config: config} do
+    test "handles feature-disabled error", %{config: config} do
       error_response = %{"error" => "Feature not enabled"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/custom-reports",
         fn conn ->
@@ -68,14 +65,13 @@ defmodule BambooHR.ReportsTest do
   end
 
   describe "get_report/3" do
-    test "successfully retrieves report data", %{bypass: bypass, config: config} do
+    test "successfully retrieves report data", %{config: config} do
       report_data = %{
         "data" => [%{"firstName" => "John", "status" => "Active"}],
         "aggregations" => []
       }
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/custom-reports/42",
         fn conn ->
@@ -90,9 +86,8 @@ defmodule BambooHR.ReportsTest do
       assert {:ok, ^report_data} = BambooHR.Reports.get_report(config, 42)
     end
 
-    test "forwards optional pagination params", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "forwards optional pagination params", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/custom-reports/42",
         fn conn ->
@@ -108,11 +103,10 @@ defmodule BambooHR.ReportsTest do
                BambooHR.Reports.get_report(config, 42, %{"page" => 2, "page_size" => 100})
     end
 
-    test "handles not-found error", %{bypass: bypass, config: config} do
+    test "handles not-found error", %{config: config} do
       error_response = %{"error" => "Report not found"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/custom-reports/999",
         fn conn ->

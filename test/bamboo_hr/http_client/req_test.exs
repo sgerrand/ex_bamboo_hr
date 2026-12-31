@@ -1,5 +1,5 @@
 defmodule BambooHR.HTTPClient.ReqTest do
-  use BambooHR.BypassCase, async: true
+  use BambooHR.HTTPCase, async: true
 
   alias BambooHR.HTTPClient.Req, as: ReqClient
 
@@ -44,10 +44,10 @@ defmodule BambooHR.HTTPClient.ReqTest do
   end
 
   describe "request/1 retry behaviour" do
-    test "retries POST on 429 then succeeds", %{bypass: bypass, config: config} do
+    test "retries POST on 429 then succeeds", %{config: config} do
       counter = :counters.new(1, [])
 
-      Bypass.expect(bypass, "POST", "/api/gateway.php/test_company/v1/path", fn conn ->
+      expect_request("POST", "/api/gateway.php/test_company/v1/path", 2, fn conn ->
         :counters.add(counter, 1, 1)
 
         case :counters.get(counter, 1) do
@@ -73,10 +73,10 @@ defmodule BambooHR.HTTPClient.ReqTest do
       assert :counters.get(counter, 1) == 2
     end
 
-    test "does not retry POST on 500", %{bypass: bypass, config: config} do
+    test "does not retry POST on 500", %{config: config} do
       counter = :counters.new(1, [])
 
-      Bypass.expect(bypass, "POST", "/api/gateway.php/test_company/v1/path", fn conn ->
+      expect_request("POST", "/api/gateway.php/test_company/v1/path", fn conn ->
         :counters.add(counter, 1, 1)
 
         conn
@@ -94,10 +94,10 @@ defmodule BambooHR.HTTPClient.ReqTest do
       assert :counters.get(counter, 1) == 1
     end
 
-    test "retries GET on 500 then succeeds", %{bypass: bypass, config: config} do
+    test "retries GET on 500 then succeeds", %{config: config} do
       counter = :counters.new(1, [])
 
-      Bypass.expect(bypass, "GET", "/api/gateway.php/test_company/v1/path", fn conn ->
+      expect_request("GET", "/api/gateway.php/test_company/v1/path", 2, fn conn ->
         :counters.add(counter, 1, 1)
 
         case :counters.get(counter, 1) do
@@ -117,10 +117,10 @@ defmodule BambooHR.HTTPClient.ReqTest do
       assert :counters.get(counter, 1) == 2
     end
 
-    test "caller can disable retry via retry: false", %{bypass: bypass, config: config} do
+    test "caller can disable retry via retry: false", %{config: config} do
       counter = :counters.new(1, [])
 
-      Bypass.expect(bypass, "GET", "/api/gateway.php/test_company/v1/path", fn conn ->
+      expect_request("GET", "/api/gateway.php/test_company/v1/path", fn conn ->
         :counters.add(counter, 1, 1)
 
         conn
@@ -135,10 +135,10 @@ defmodule BambooHR.HTTPClient.ReqTest do
   end
 
   describe "request/1 raw_response and expose_headers" do
-    test "raw_response: true skips JSON decoding", %{bypass: bypass, config: config} do
+    test "raw_response: true skips JSON decoding", %{config: config} do
       binary_content = <<0xFF, 0xD8, 0xFF, 0xE0>>
 
-      Bypass.expect_once(bypass, "GET", "/api/gateway.php/test_company/v1/file", fn conn ->
+      expect_request("GET", "/api/gateway.php/test_company/v1/file", fn conn ->
         conn
         |> Plug.Conn.put_resp_header("content-type", "application/octet-stream")
         |> Plug.Conn.resp(200, binary_content)
@@ -148,10 +148,10 @@ defmodule BambooHR.HTTPClient.ReqTest do
                BambooHR.Client.get("/file", config, raw_response: true)
     end
 
-    test "raw_response and expose_headers compose", %{bypass: bypass, config: config} do
+    test "raw_response and expose_headers compose", %{config: config} do
       binary_content = <<0xFF, 0xD8, 0xFF, 0xE0>>
 
-      Bypass.expect_once(bypass, "GET", "/api/gateway.php/test_company/v1/file", fn conn ->
+      expect_request("GET", "/api/gateway.php/test_company/v1/file", fn conn ->
         conn
         |> Plug.Conn.put_resp_header("content-disposition", ~s(attachment; filename="a.jpg"))
         |> Plug.Conn.resp(200, binary_content)
@@ -163,11 +163,8 @@ defmodule BambooHR.HTTPClient.ReqTest do
       assert headers["content-disposition"] == [~s(attachment; filename="a.jpg")]
     end
 
-    test "raw_response: true sends Accept: */* instead of application/json", %{
-      bypass: bypass,
-      config: config
-    } do
-      Bypass.expect_once(bypass, "GET", "/api/gateway.php/test_company/v1/file", fn conn ->
+    test "raw_response: true sends Accept: */* instead of application/json", %{config: config} do
+      expect_request("GET", "/api/gateway.php/test_company/v1/file", fn conn ->
         assert Plug.Conn.get_req_header(conn, "accept") == ["*/*"]
         Plug.Conn.resp(conn, 200, <<1, 2, 3>>)
       end)
@@ -175,11 +172,8 @@ defmodule BambooHR.HTTPClient.ReqTest do
       assert {:ok, _} = BambooHR.Client.get("/file", config, raw_response: true)
     end
 
-    test "without raw_response, Accept stays application/json", %{
-      bypass: bypass,
-      config: config
-    } do
-      Bypass.expect_once(bypass, "GET", "/api/gateway.php/test_company/v1/file", fn conn ->
+    test "without raw_response, Accept stays application/json", %{config: config} do
+      expect_request("GET", "/api/gateway.php/test_company/v1/file", fn conn ->
         assert Plug.Conn.get_req_header(conn, "accept") == ["application/json"]
 
         conn

@@ -1,12 +1,11 @@
 defmodule BambooHR.DatasetsTest do
-  use BambooHR.BypassCase, async: true
+  use BambooHR.HTTPCase, async: true
 
   describe "list_datasets/1" do
-    test "successfully retrieves the dataset catalog", %{bypass: bypass, config: config} do
+    test "successfully retrieves the dataset catalog", %{config: config} do
       datasets_data = %{"datasets" => [%{"name" => "employee", "label" => "Employee"}]}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1_2/datasets",
         fn conn ->
@@ -19,11 +18,10 @@ defmodule BambooHR.DatasetsTest do
       assert {:ok, ^datasets_data} = BambooHR.Datasets.list_datasets(config)
     end
 
-    test "handles forbidden error (problem+json)", %{bypass: bypass, config: config} do
+    test "handles forbidden error (problem+json)", %{config: config} do
       error_response = %{"title" => "Forbidden", "status" => 403}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1_2/datasets",
         fn conn ->
@@ -39,17 +37,13 @@ defmodule BambooHR.DatasetsTest do
   end
 
   describe "get_dataset_fields/3" do
-    test "successfully retrieves field descriptors with no params", %{
-      bypass: bypass,
-      config: config
-    } do
+    test "successfully retrieves field descriptors with no params", %{config: config} do
       fields_data = %{
         "name" => "employee",
         "fields" => [%{"name" => "status", "label" => "Status"}]
       }
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1_2/datasets/employee/fields",
         fn conn ->
@@ -64,9 +58,8 @@ defmodule BambooHR.DatasetsTest do
       assert {:ok, ^fields_data} = BambooHR.Datasets.get_dataset_fields(config, "employee")
     end
 
-    test "forwards optional pagination params", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "forwards optional pagination params", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1_2/datasets/employee/fields",
         fn conn ->
@@ -85,11 +78,10 @@ defmodule BambooHR.DatasetsTest do
                })
     end
 
-    test "handles dataset-not-found error", %{bypass: bypass, config: config} do
+    test "handles dataset-not-found error", %{config: config} do
       error_response = %{"title" => "Not Found", "code" => "DATASET_NOT_FOUND"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1_2/datasets/bogus/fields",
         fn conn ->
@@ -107,18 +99,14 @@ defmodule BambooHR.DatasetsTest do
   end
 
   describe "get_field_options/4" do
-    test "successfully retrieves field options with just fields", %{
-      bypass: bypass,
-      config: config
-    } do
+    test "successfully retrieves field options with just fields", %{config: config} do
       options_data = %{"status" => [%{"id" => "Active", "value" => "Active"}]}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1_2/datasets/employee/field-options",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == %{"fields" => ["status"]}
 
           conn
@@ -131,16 +119,15 @@ defmodule BambooHR.DatasetsTest do
                BambooHR.Datasets.get_field_options(config, "employee", ["status"])
     end
 
-    test "forwards optional filters and dependent_fields", %{bypass: bypass, config: config} do
+    test "forwards optional filters and dependent_fields", %{config: config} do
       filters = %{"match" => "all", "filters" => [%{"field" => "status", "operator" => "eq"}]}
       dependent_fields = %{"field_name1" => [%{"field" => "field_name2", "value" => 123}]}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1_2/datasets/employee/field-options",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
 
           assert Jason.decode!(body) == %{
                    "fields" => ["status"],
@@ -161,11 +148,10 @@ defmodule BambooHR.DatasetsTest do
                )
     end
 
-    test "handles bad-request error", %{bypass: bypass, config: config} do
+    test "handles bad-request error", %{config: config} do
       error_response = %{"title" => "Bad Request"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1_2/datasets/employee/field-options",
         fn conn ->
@@ -183,21 +169,17 @@ defmodule BambooHR.DatasetsTest do
   end
 
   describe "get_dataset_data/4" do
-    test "successfully queries dataset records with just fields", %{
-      bypass: bypass,
-      config: config
-    } do
+    test "successfully queries dataset records with just fields", %{config: config} do
       data = %{
         "data" => [%{"fields" => %{"firstName" => "Jane", "status" => "Active"}}],
         "meta" => %{"page" => 1}
       }
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v2/datasets/employee/data",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == %{"fields" => ["firstName", "status"]}
 
           conn
@@ -210,16 +192,12 @@ defmodule BambooHR.DatasetsTest do
                BambooHR.Datasets.get_dataset_data(config, "employee", ["firstName", "status"])
     end
 
-    test "forwards optional filter, order_by, page, and page_size", %{
-      bypass: bypass,
-      config: config
-    } do
-      Bypass.expect_once(
-        bypass,
+    test "forwards optional filter, order_by, page, and page_size", %{config: config} do
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v2/datasets/employee/data",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
 
           assert Jason.decode!(body) == %{
                    "fields" => ["firstName"],
@@ -244,11 +222,10 @@ defmodule BambooHR.DatasetsTest do
                )
     end
 
-    test "handles internal-server-error", %{bypass: bypass, config: config} do
+    test "handles internal-server-error", %{config: config} do
       error_response = %{"title" => "Internal Server Error"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v2/datasets/employee/data",
         fn conn ->

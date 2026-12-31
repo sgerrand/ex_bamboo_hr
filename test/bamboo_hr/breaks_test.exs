@@ -1,10 +1,9 @@
 defmodule BambooHR.BreaksTest do
-  use BambooHR.BypassCase, async: true
+  use BambooHR.HTTPCase, async: true
 
   describe "break policies" do
-    test "lists policies with counts", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "lists policies with counts", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/break-policies",
         fn conn ->
@@ -21,13 +20,12 @@ defmodule BambooHR.BreaksTest do
                BambooHR.Breaks.list_policies(config, include_counts: true, limit: 10)
     end
 
-    test "creates a policy", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "creates a policy", %{config: config} do
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time-tracking/break-policies",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == %{"name" => "California meal breaks"}
 
           conn
@@ -40,9 +38,8 @@ defmodule BambooHR.BreaksTest do
                BambooHR.Breaks.create_policy(config, %{"name" => "California meal breaks"})
     end
 
-    test "retrieves a policy", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "retrieves a policy", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/break-policies/0f8c1c2e",
         fn conn ->
@@ -58,13 +55,12 @@ defmodule BambooHR.BreaksTest do
       assert {:ok, %{"id" => "0f8c1c2e"}} = BambooHR.Breaks.get_policy(config, "0f8c1c2e")
     end
 
-    test "updates a policy", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "updates a policy", %{config: config} do
+      expect_request(
         "PATCH",
         "/api/gateway.php/test_company/v1/time-tracking/break-policies/0f8c1c2e",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == %{"description" => "Updated"}
 
           conn
@@ -77,13 +73,12 @@ defmodule BambooHR.BreaksTest do
                BambooHR.Breaks.update_policy(config, "0f8c1c2e", %{"description" => "Updated"})
     end
 
-    test "syncs a policy", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "syncs a policy", %{config: config} do
+      expect_request(
         "PUT",
         "/api/gateway.php/test_company/v1/time-tracking/break-policies/0f8c1c2e/sync",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == %{"name" => "Meal breaks", "employeeIds" => [123]}
 
           conn
@@ -99,9 +94,8 @@ defmodule BambooHR.BreaksTest do
                })
     end
 
-    test "deletes a policy", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "deletes a policy", %{config: config} do
+      expect_request(
         "DELETE",
         "/api/gateway.php/test_company/v1/time-tracking/break-policies/0f8c1c2e",
         fn conn ->
@@ -112,13 +106,12 @@ defmodule BambooHR.BreaksTest do
       assert {:ok, nil} = BambooHR.Breaks.delete_policy(config, "0f8c1c2e")
     end
 
-    test "asks for policy suggestions", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "asks for policy suggestions", %{config: config} do
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time-tracking/break-policies/suggestions",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == %{"prompt" => "California retail staff"}
 
           conn
@@ -133,9 +126,8 @@ defmodule BambooHR.BreaksTest do
   end
 
   describe "breaks" do
-    test "lists a policy's breaks", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "lists a policy's breaks", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/break-policies/0f8c1c2e/breaks",
         fn conn ->
@@ -152,13 +144,12 @@ defmodule BambooHR.BreaksTest do
                BambooHR.Breaks.list_policy_breaks(config, "0f8c1c2e", offset: 20, limit: 10)
     end
 
-    test "creates a break on a policy", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "creates a break on a policy", %{config: config} do
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time-tracking/break-policies/0f8c1c2e/breaks",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == %{"name" => "Meal break", "duration" => 30}
 
           conn
@@ -174,13 +165,12 @@ defmodule BambooHR.BreaksTest do
                })
     end
 
-    test "replaces a policy's breaks", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "replaces a policy's breaks", %{config: config} do
+      expect_request(
         "PUT",
         "/api/gateway.php/test_company/v1/time-tracking/break-policies/0f8c1c2e/breaks",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == [%{"name" => "Meal break", "duration" => 30}]
 
           conn
@@ -195,9 +185,8 @@ defmodule BambooHR.BreaksTest do
                ])
     end
 
-    test "retrieves a break", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "retrieves a break", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/breaks/7b21aa10",
         fn conn ->
@@ -210,13 +199,12 @@ defmodule BambooHR.BreaksTest do
       assert {:ok, %{"id" => "7b21aa10"}} = BambooHR.Breaks.get_break(config, "7b21aa10")
     end
 
-    test "updates a break", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "updates a break", %{config: config} do
+      expect_request(
         "PATCH",
         "/api/gateway.php/test_company/v1/time-tracking/breaks/7b21aa10",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == %{"duration" => 45}
 
           conn
@@ -229,9 +217,8 @@ defmodule BambooHR.BreaksTest do
                BambooHR.Breaks.update_break(config, "7b21aa10", %{"duration" => 45})
     end
 
-    test "deletes a break", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "deletes a break", %{config: config} do
+      expect_request(
         "DELETE",
         "/api/gateway.php/test_company/v1/time-tracking/breaks/7b21aa10",
         fn conn ->
@@ -244,9 +231,8 @@ defmodule BambooHR.BreaksTest do
   end
 
   describe "employee assignments" do
-    test "lists a policy's employees", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "lists a policy's employees", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/break-policies/0f8c1c2e/employees",
         fn conn ->
@@ -262,13 +248,12 @@ defmodule BambooHR.BreaksTest do
       assert {:ok, %{"data" => []}} = BambooHR.Breaks.list_policy_employees(config, "0f8c1c2e")
     end
 
-    test "adds employees to a policy", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "adds employees to a policy", %{config: config} do
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time-tracking/break-policies/0f8c1c2e/assign",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == %{"employeeIds" => [123, 124]}
 
           Plug.Conn.resp(conn, 204, "")
@@ -278,13 +263,12 @@ defmodule BambooHR.BreaksTest do
       assert {:ok, nil} = BambooHR.Breaks.assign_employees(config, "0f8c1c2e", [123, 124])
     end
 
-    test "replaces a policy's employees", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "replaces a policy's employees", %{config: config} do
+      expect_request(
         "PUT",
         "/api/gateway.php/test_company/v1/time-tracking/break-policies/0f8c1c2e/assign",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == %{"employeeIds" => [123]}
 
           Plug.Conn.resp(conn, 204, "")
@@ -294,13 +278,12 @@ defmodule BambooHR.BreaksTest do
       assert {:ok, nil} = BambooHR.Breaks.set_employees(config, "0f8c1c2e", [123])
     end
 
-    test "removes employees from a policy", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "removes employees from a policy", %{config: config} do
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time-tracking/break-policies/0f8c1c2e/unassign",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == %{"employeeIds" => [124]}
 
           Plug.Conn.resp(conn, 204, "")
@@ -310,9 +293,8 @@ defmodule BambooHR.BreaksTest do
       assert {:ok, nil} = BambooHR.Breaks.unassign_employees(config, "0f8c1c2e", [124])
     end
 
-    test "rejects unassigning from an all-employee policy", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "rejects unassigning from an all-employee policy", %{config: config} do
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time-tracking/break-policies/0f8c1c2e/unassign",
         fn conn ->
@@ -328,9 +310,8 @@ defmodule BambooHR.BreaksTest do
   end
 
   describe "employee views and assessments" do
-    test "lists an employee's policies", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "lists an employee's policies", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/employees/123/break-policies",
         fn conn ->
@@ -353,14 +334,12 @@ defmodule BambooHR.BreaksTest do
           date: ~D[2024-01-15]
         ] do
       test "lists an employee's break availabilities with a #{label} :effective", %{
-        bypass: bypass,
         config: config
       } do
         expected =
           if unquote(label) == :date, do: "2024-01-15T00:00:00", else: "2024-01-15T09:30:00"
 
-        Bypass.expect_once(
-          bypass,
+        expect_request(
           "GET",
           "/api/gateway.php/test_company/v1/time-tracking/employees/123/break-availabilities",
           fn conn ->
@@ -380,9 +359,8 @@ defmodule BambooHR.BreaksTest do
       end
     end
 
-    test "lists assessments", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "lists assessments", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/break-assessments",
         fn conn ->
@@ -401,14 +379,14 @@ defmodule BambooHR.BreaksTest do
   end
 
   describe "listing without options" do
-    test "omits query params entirely", %{bypass: bypass, config: config} do
+    test "omits query params entirely", %{config: config} do
       for path <- [
             "/time-tracking/break-policies",
             "/time-tracking/break-assessments",
             "/time-tracking/break-policies/0f8c1c2e/breaks",
             "/time-tracking/employees/123/break-availabilities"
           ] do
-        Bypass.expect_once(bypass, "GET", "/api/gateway.php/test_company/v1" <> path, fn conn ->
+        expect_request("GET", "/api/gateway.php/test_company/v1" <> path, fn conn ->
           assert conn.query_string == ""
 
           conn

@@ -1,15 +1,14 @@
 defmodule BambooHR.CompanyTest do
-  use BambooHR.BypassCase, async: true
+  use BambooHR.HTTPCase, async: true
 
   describe "get_information/1" do
-    test "successfully retrieves company information", %{bypass: bypass, config: config} do
+    test "successfully retrieves company information", %{config: config} do
       company_info = %{
         "name" => "Test Company",
         "employeeCount" => 100
       }
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/company_information",
         fn conn ->
@@ -22,11 +21,10 @@ defmodule BambooHR.CompanyTest do
       assert {:ok, ^company_info} = BambooHR.Company.get_information(config)
     end
 
-    test "handles error response", %{bypass: bypass, config: config} do
+    test "handles error response", %{config: config} do
       error_response = %{"error" => "Unauthorized"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/company_information",
         fn conn ->
@@ -42,9 +40,8 @@ defmodule BambooHR.CompanyTest do
       assert Jason.decode!(body) == error_response
     end
 
-    test "handles unexpected error", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "handles unexpected error", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/company_information",
         fn conn ->

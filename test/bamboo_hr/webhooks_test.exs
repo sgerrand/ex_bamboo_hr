@@ -1,8 +1,8 @@
 defmodule BambooHR.WebhooksTest do
-  use BambooHR.BypassCase, async: true
+  use BambooHR.HTTPCase, async: true
 
   describe "list/1" do
-    test "successfully lists webhooks", %{bypass: bypass, config: config} do
+    test "successfully lists webhooks", %{config: config} do
       webhooks_data = %{
         "webhooks" => [
           %{
@@ -15,7 +15,7 @@ defmodule BambooHR.WebhooksTest do
         ]
       }
 
-      Bypass.expect_once(bypass, "GET", "/api/gateway.php/test_company/v1/webhooks", fn conn ->
+      expect_request("GET", "/api/gateway.php/test_company/v1/webhooks", fn conn ->
         conn
         |> Plug.Conn.put_resp_header("content-type", "application/json")
         |> Plug.Conn.resp(200, Jason.encode!(webhooks_data))
@@ -24,8 +24,8 @@ defmodule BambooHR.WebhooksTest do
       assert {:ok, ^webhooks_data} = BambooHR.Webhooks.list(config)
     end
 
-    test "handles error response", %{bypass: bypass, config: config} do
-      Bypass.expect_once(bypass, "GET", "/api/gateway.php/test_company/v1/webhooks", fn conn ->
+    test "handles error response", %{config: config} do
+      expect_request("GET", "/api/gateway.php/test_company/v1/webhooks", fn conn ->
         Plug.Conn.resp(conn, 401, "")
       end)
 
@@ -34,7 +34,7 @@ defmodule BambooHR.WebhooksTest do
   end
 
   describe "get/2" do
-    test "successfully retrieves a webhook", %{bypass: bypass, config: config} do
+    test "successfully retrieves a webhook", %{config: config} do
       webhook_data = %{
         "id" => "1",
         "name" => "Payroll sync",
@@ -44,7 +44,7 @@ defmodule BambooHR.WebhooksTest do
         "events" => ["employee_with_fields.updated"]
       }
 
-      Bypass.expect_once(bypass, "GET", "/api/gateway.php/test_company/v1/webhooks/1", fn conn ->
+      expect_request("GET", "/api/gateway.php/test_company/v1/webhooks/1", fn conn ->
         conn
         |> Plug.Conn.put_resp_header("content-type", "application/json")
         |> Plug.Conn.resp(200, Jason.encode!(webhook_data))
@@ -53,8 +53,8 @@ defmodule BambooHR.WebhooksTest do
       assert {:ok, ^webhook_data} = BambooHR.Webhooks.get(config, 1)
     end
 
-    test "handles a webhook owned by another user", %{bypass: bypass, config: config} do
-      Bypass.expect_once(bypass, "GET", "/api/gateway.php/test_company/v1/webhooks/2", fn conn ->
+    test "handles a webhook owned by another user", %{config: config} do
+      expect_request("GET", "/api/gateway.php/test_company/v1/webhooks/2", fn conn ->
         Plug.Conn.resp(conn, 403, "")
       end)
 
@@ -63,7 +63,7 @@ defmodule BambooHR.WebhooksTest do
   end
 
   describe "create/2" do
-    test "successfully creates a webhook", %{bypass: bypass, config: config} do
+    test "successfully creates a webhook", %{config: config} do
       webhook_data = %{
         "name" => "Payroll sync",
         "url" => "https://example.com/hooks/bamboo",
@@ -73,8 +73,8 @@ defmodule BambooHR.WebhooksTest do
 
       response_data = %{"id" => "4", "name" => "Payroll sync", "privateKey" => "abc123"}
 
-      Bypass.expect_once(bypass, "POST", "/api/gateway.php/test_company/v1/webhooks", fn conn ->
-        {:ok, body, conn} = Plug.Conn.read_body(conn)
+      expect_request("POST", "/api/gateway.php/test_company/v1/webhooks", fn conn ->
+        body = Req.Test.raw_body(conn)
         assert Jason.decode!(body) == webhook_data
 
         conn
@@ -85,8 +85,8 @@ defmodule BambooHR.WebhooksTest do
       assert {:ok, ^response_data} = BambooHR.Webhooks.create(config, webhook_data)
     end
 
-    test "handles validation error", %{bypass: bypass, config: config} do
-      Bypass.expect_once(bypass, "POST", "/api/gateway.php/test_company/v1/webhooks", fn conn ->
+    test "handles validation error", %{config: config} do
+      expect_request("POST", "/api/gateway.php/test_company/v1/webhooks", fn conn ->
         Plug.Conn.resp(conn, 400, "")
       end)
 
@@ -95,7 +95,7 @@ defmodule BambooHR.WebhooksTest do
   end
 
   describe "update/3" do
-    test "successfully replaces a webhook", %{bypass: bypass, config: config} do
+    test "successfully replaces a webhook", %{config: config} do
       webhook_data = %{
         "name" => "Payroll sync",
         "url" => "https://example.com/hooks/v2",
@@ -105,8 +105,8 @@ defmodule BambooHR.WebhooksTest do
 
       response_data = %{"id" => "1", "url" => "https://example.com/hooks/v2"}
 
-      Bypass.expect_once(bypass, "PUT", "/api/gateway.php/test_company/v1/webhooks/1", fn conn ->
-        {:ok, body, conn} = Plug.Conn.read_body(conn)
+      expect_request("PUT", "/api/gateway.php/test_company/v1/webhooks/1", fn conn ->
+        body = Req.Test.raw_body(conn)
         assert Jason.decode!(body) == webhook_data
 
         conn
@@ -119,9 +119,8 @@ defmodule BambooHR.WebhooksTest do
   end
 
   describe "delete/2" do
-    test "successfully deletes a webhook", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "successfully deletes a webhook", %{config: config} do
+      expect_request(
         "DELETE",
         "/api/gateway.php/test_company/v1/webhooks/1",
         fn conn -> Plug.Conn.resp(conn, 200, "") end
@@ -130,9 +129,8 @@ defmodule BambooHR.WebhooksTest do
       assert {:ok, nil} = BambooHR.Webhooks.delete(config, 1)
     end
 
-    test "handles a webhook owned by another user", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "handles a webhook owned by another user", %{config: config} do
+      expect_request(
         "DELETE",
         "/api/gateway.php/test_company/v1/webhooks/2",
         fn conn -> Plug.Conn.resp(conn, 403, "") end
@@ -143,7 +141,7 @@ defmodule BambooHR.WebhooksTest do
   end
 
   describe "list_logs/2" do
-    test "successfully lists delivery logs", %{bypass: bypass, config: config} do
+    test "successfully lists delivery logs", %{config: config} do
       logs_data = [
         %{
           "webhookId" => "1",
@@ -153,8 +151,7 @@ defmodule BambooHR.WebhooksTest do
         }
       ]
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/webhooks/1/log",
         fn conn ->
@@ -169,11 +166,10 @@ defmodule BambooHR.WebhooksTest do
   end
 
   describe "list_monitor_fields/1" do
-    test "successfully lists monitorable fields", %{bypass: bypass, config: config} do
+    test "successfully lists monitorable fields", %{config: config} do
       fields_data = %{"fields" => [%{"id" => "firstName", "name" => "First Name"}]}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/webhooks/monitor_fields",
         fn conn ->
@@ -252,11 +248,10 @@ defmodule BambooHR.WebhooksTest do
   end
 
   describe "get_post_fields/1" do
-    test "successfully retrieves post fields", %{bypass: bypass, config: config} do
+    test "successfully retrieves post fields", %{config: config} do
       fields_data = %{"fields" => [%{"id" => "firstName", "name" => "First Name"}]}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/webhooks/post-fields",
         fn conn ->

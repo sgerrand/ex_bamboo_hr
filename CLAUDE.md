@@ -86,8 +86,8 @@ Company / Datasets / Employee / Files / Hiring / Metadata / Reports / Tables / T
   headers alongside the body — needed when a header, not the body, carries
   the useful data, e.g. a `Location` header) and `:raw_response` (skip
   JSON-decoding — needed for binary responses like file downloads).
-  `BambooHR.HTTPClient.Req` is the default implementation; tests use
-  Bypass (a real local HTTP server) rather than mocking the behaviour.
+  `BambooHR.HTTPClient.Req` is the default implementation; tests run it
+  against `Req.Test` rather than mocking the behaviour.
 - `BambooHR.Company`, `BambooHR.Datasets`, `BambooHR.Employee`,
   `BambooHR.Files`, `BambooHR.Hiring`, `BambooHR.Metadata`,
   `BambooHR.Reports`, `BambooHR.Tables`, `BambooHR.TimeOff`,
@@ -206,7 +206,7 @@ Company / Datasets / Employee / Files / Hiring / Metadata / Reports / Tables / T
   `NaiveDateTime` or `DateTime` into that form, since Req would put a
   space in place of the `T`. A `DateTime` keeps its local clock time and
   loses its zone, because the spec does not say which zone BambooHR uses.
-  Bypass does not check the spec's patterns, so a test can pass with a
+  Tests do not check the spec's patterns, so a test can pass with a
   value the real API rejects.
   `BambooHR.Hiring` covers the Applicant Tracking System (ATS): job
   applications, statuses, locations, hiring leads, job openings, and
@@ -216,10 +216,12 @@ Company / Datasets / Employee / Files / Hiring / Metadata / Reports / Tables / T
 
 ### Testing Patterns
 
-- Bypass library mocks the HTTP layer at the TCP level for integration-style tests.
-- Resource-module tests `use BambooHR.BypassCase` (in `test/support/bypass_case.ex`)
-  which provides `bypass` and `config` (a `Client.t()` pointing at the local
-  Bypass port) in the test context.
+- `test/test_helper.exs` makes Req send every request to `Req.Test`, so no
+  test reaches the network.
+- Resource-module tests `use BambooHR.HTTPCase` (in `test/support/http_case.ex`),
+  which provides `config` (a `Client.t()`) in the test context and
+  `expect_request/4`. Set one expected request per call, in the order they
+  are made. Pass a count when the same request is made more than once.
 - Tests run `async: true`.
 - Telemetry handlers are global, so a test's handler also sees events
   from other async tests. Attach with `&__MODULE__.forward_telemetry/4`

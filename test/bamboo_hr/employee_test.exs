@@ -1,8 +1,8 @@
 defmodule BambooHR.EmployeeTest do
-  use BambooHR.BypassCase, async: true
+  use BambooHR.HTTPCase, async: true
 
   describe "get/3" do
-    test "successfully retrieves employee information", %{bypass: bypass, config: config} do
+    test "successfully retrieves employee information", %{config: config} do
       employee_id = 123
       fields = ["firstName", "lastName", "jobTitle"]
 
@@ -12,8 +12,7 @@ defmodule BambooHR.EmployeeTest do
         "jobTitle" => "Developer"
       }
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/employees/#{employee_id}",
         fn conn ->
@@ -36,10 +35,7 @@ defmodule BambooHR.EmployeeTest do
   end
 
   describe "add/2" do
-    test "returns the Location header pointing to the new employee", %{
-      bypass: bypass,
-      config: config
-    } do
+    test "returns the Location header pointing to the new employee", %{config: config} do
       employee_data = %{
         "firstName" => "Jane",
         "lastName" => "Smith"
@@ -47,8 +43,8 @@ defmodule BambooHR.EmployeeTest do
 
       location = "https://test_company.bamboohr.com/employees/employee.php?id=124"
 
-      Bypass.expect_once(bypass, "POST", "/api/gateway.php/test_company/v1/employees", fn conn ->
-        {:ok, body, conn} = Plug.Conn.read_body(conn)
+      expect_request("POST", "/api/gateway.php/test_company/v1/employees", fn conn ->
+        body = Req.Test.raw_body(conn)
         assert Jason.decode!(body) == employee_data
 
         conn
@@ -59,24 +55,21 @@ defmodule BambooHR.EmployeeTest do
       assert {:ok, %{"location" => ^location}} = BambooHR.Employee.add(config, employee_data)
     end
 
-    test "returns an empty map when no Location header is present", %{
-      bypass: bypass,
-      config: config
-    } do
+    test "returns an empty map when no Location header is present", %{config: config} do
       employee_data = %{"firstName" => "Jane", "lastName" => "Smith"}
 
-      Bypass.expect_once(bypass, "POST", "/api/gateway.php/test_company/v1/employees", fn conn ->
+      expect_request("POST", "/api/gateway.php/test_company/v1/employees", fn conn ->
         Plug.Conn.resp(conn, 201, "")
       end)
 
       assert {:ok, %{}} = BambooHR.Employee.add(config, employee_data)
     end
 
-    test "handles error response", %{bypass: bypass, config: config} do
+    test "handles error response", %{config: config} do
       employee_data = %{"firstName" => "Jane", "lastName" => "Smith"}
       error_response = %{"error" => "Invalid request"}
 
-      Bypass.expect_once(bypass, "POST", "/api/gateway.php/test_company/v1/employees", fn conn ->
+      expect_request("POST", "/api/gateway.php/test_company/v1/employees", fn conn ->
         conn
         |> Plug.Conn.put_resp_header("content-type", "application/json")
         |> Plug.Conn.resp(400, Jason.encode!(error_response))
@@ -106,7 +99,7 @@ defmodule BambooHR.EmployeeTest do
   end
 
   describe "update/3" do
-    test "successfully updates an employee", %{bypass: bypass, config: config} do
+    test "successfully updates an employee", %{config: config} do
       employee_id = 123
 
       update_data = %{
@@ -115,12 +108,11 @@ defmodule BambooHR.EmployeeTest do
         "department" => "Engineering"
       }
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/employees/#{employee_id}",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == update_data
 
           conn
@@ -132,7 +124,7 @@ defmodule BambooHR.EmployeeTest do
       assert {:ok, nil} = BambooHR.Employee.update(config, employee_id, update_data)
     end
 
-    test "handles error when updating employee", %{bypass: bypass, config: config} do
+    test "handles error when updating employee", %{config: config} do
       employee_id = 999
 
       update_data = %{
@@ -142,8 +134,7 @@ defmodule BambooHR.EmployeeTest do
 
       error_response = %{"error" => "Employee not found"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/employees/#{employee_id}",
         fn conn ->
@@ -161,7 +152,7 @@ defmodule BambooHR.EmployeeTest do
   end
 
   describe "get_directory/1" do
-    test "successfully retrieves employee directory", %{bypass: bypass, config: config} do
+    test "successfully retrieves employee directory", %{config: config} do
       directory_data = %{
         "employees" => [
           %{
@@ -181,8 +172,7 @@ defmodule BambooHR.EmployeeTest do
         ]
       }
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/employees/directory",
         fn conn ->
@@ -195,11 +185,10 @@ defmodule BambooHR.EmployeeTest do
       assert {:ok, ^directory_data} = BambooHR.Employee.get_directory(config)
     end
 
-    test "handles error when retrieving directory", %{bypass: bypass, config: config} do
+    test "handles error when retrieving directory", %{config: config} do
       error_response = %{"error" => "Unauthorized"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/employees/directory",
         fn conn ->
@@ -217,7 +206,7 @@ defmodule BambooHR.EmployeeTest do
   end
 
   describe "get_changed/3" do
-    test "retrieves changed employee IDs", %{bypass: bypass, config: config} do
+    test "retrieves changed employee IDs", %{config: config} do
       changed_data = %{
         "latest" => "2024-01-15T09:30:00+00:00",
         "employees" => %{
@@ -229,8 +218,7 @@ defmodule BambooHR.EmployeeTest do
         }
       }
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/employees/changed",
         fn conn ->
@@ -247,9 +235,8 @@ defmodule BambooHR.EmployeeTest do
                BambooHR.Employee.get_changed(config, "2024-01-01T00:00:00Z")
     end
 
-    test "filters by change type", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "filters by change type", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/employees/changed",
         fn conn ->
@@ -270,9 +257,8 @@ defmodule BambooHR.EmployeeTest do
                BambooHR.Employee.get_changed(config, "2024-01-01T00:00:00Z", type: "deleted")
     end
 
-    test "handles an invalid timestamp", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "handles an invalid timestamp", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/employees/changed",
         fn conn -> Plug.Conn.resp(conn, 400, "") end
@@ -283,15 +269,14 @@ defmodule BambooHR.EmployeeTest do
   end
 
   describe "list/2" do
-    test "retrieves a page of employees", %{bypass: bypass, config: config} do
+    test "retrieves a page of employees", %{config: config} do
       page = %{
         "data" => [%{"employeeId" => "123", "firstName" => "John"}],
         "meta" => %{"total" => 1, "page" => %{"limit" => 250, "nextCursor" => nil}},
         "_links" => %{"self" => %{"href" => "https://api.bamboohr.com/employees"}}
       }
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/employees",
         fn conn ->
@@ -306,12 +291,8 @@ defmodule BambooHR.EmployeeTest do
       assert {:ok, ^page} = BambooHR.Employee.list(config)
     end
 
-    test "sends filters, sort, fields, and pagination as query params", %{
-      bypass: bypass,
-      config: config
-    } do
-      Bypass.expect_once(
-        bypass,
+    test "sends filters, sort, fields, and pagination as query params", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/employees",
         fn conn ->
@@ -340,9 +321,8 @@ defmodule BambooHR.EmployeeTest do
                )
     end
 
-    test "handles error response", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "handles error response", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/employees",
         fn conn -> Plug.Conn.resp(conn, 422, "") end
@@ -354,8 +334,8 @@ defmodule BambooHR.EmployeeTest do
   end
 
   describe "stream/2" do
-    test "follows the cursor across pages", %{bypass: bypass, config: config} do
-      Bypass.expect(bypass, "GET", "/api/gateway.php/test_company/v1/employees", fn conn ->
+    test "follows the cursor across pages", %{config: config} do
+      expect_request("GET", "/api/gateway.php/test_company/v1/employees", 2, fn conn ->
         conn = Plug.Conn.fetch_query_params(conn)
 
         body =
@@ -385,8 +365,8 @@ defmodule BambooHR.EmployeeTest do
              ] = config |> BambooHR.Employee.stream() |> Enum.to_list()
     end
 
-    test "requests pages lazily", %{bypass: bypass, config: config} do
-      Bypass.expect_once(bypass, "GET", "/api/gateway.php/test_company/v1/employees", fn conn ->
+    test "requests pages lazily", %{config: config} do
+      expect_request("GET", "/api/gateway.php/test_company/v1/employees", fn conn ->
         body = %{
           "data" => [%{"employeeId" => "1"}, %{"employeeId" => "2"}],
           "meta" => %{"page" => %{"nextCursor" => "cursor-2"}}
@@ -401,8 +381,8 @@ defmodule BambooHR.EmployeeTest do
                config |> BambooHR.Employee.stream() |> Enum.take(1)
     end
 
-    test "emits the error and stops when a page fails", %{bypass: bypass, config: config} do
-      Bypass.expect_once(bypass, "GET", "/api/gateway.php/test_company/v1/employees", fn conn ->
+    test "emits the error and stops when a page fails", %{config: config} do
+      expect_request("GET", "/api/gateway.php/test_company/v1/employees", fn conn ->
         Plug.Conn.resp(conn, 401, "")
       end)
 
@@ -410,8 +390,8 @@ defmodule BambooHR.EmployeeTest do
                config |> BambooHR.Employee.stream() |> Enum.to_list()
     end
 
-    test "stops when a page has no data key", %{bypass: bypass, config: config} do
-      Bypass.expect_once(bypass, "GET", "/api/gateway.php/test_company/v1/employees", fn conn ->
+    test "stops when a page has no data key", %{config: config} do
+      expect_request("GET", "/api/gateway.php/test_company/v1/employees", fn conn ->
         conn
         |> Plug.Conn.put_resp_header("content-type", "application/json")
         |> Plug.Conn.resp(200, Jason.encode!(%{"meta" => %{"total" => 0}}))
@@ -420,8 +400,8 @@ defmodule BambooHR.EmployeeTest do
       assert [] = config |> BambooHR.Employee.stream() |> Enum.to_list()
     end
 
-    test "ignores cursor options", %{bypass: bypass, config: config} do
-      Bypass.expect_once(bypass, "GET", "/api/gateway.php/test_company/v1/employees", fn conn ->
+    test "ignores cursor options", %{config: config} do
+      expect_request("GET", "/api/gateway.php/test_company/v1/employees", fn conn ->
         conn = Plug.Conn.fetch_query_params(conn)
         assert conn.query_params == %{"fields" => "workEmail"}
 

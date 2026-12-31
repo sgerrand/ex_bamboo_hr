@@ -1,8 +1,8 @@
 defmodule BambooHR.TimeTrackingTest do
-  use BambooHR.BypassCase, async: true
+  use BambooHR.HTTPCase, async: true
 
   describe "get_timesheet_entries/2" do
-    test "successfully retrieves timesheet entries", %{bypass: bypass, config: config} do
+    test "successfully retrieves timesheet entries", %{config: config} do
       params = %{
         "start" => "2024-01-01",
         "end" => "2024-01-31",
@@ -28,8 +28,7 @@ defmodule BambooHR.TimeTrackingTest do
         ]
       }
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time_tracking/timesheet_entries",
         fn conn ->
@@ -44,7 +43,7 @@ defmodule BambooHR.TimeTrackingTest do
       assert {:ok, ^timesheet_data} = BambooHR.TimeTracking.get_timesheet_entries(config, params)
     end
 
-    test "handles error when retrieving timesheet entries", %{bypass: bypass, config: config} do
+    test "handles error when retrieving timesheet entries", %{config: config} do
       params = %{
         "start" => "2024-01-01",
         "end" => "2024-01-31"
@@ -52,8 +51,7 @@ defmodule BambooHR.TimeTrackingTest do
 
       error_response = %{"error" => "Invalid date range"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time_tracking/timesheet_entries",
         fn conn ->
@@ -71,7 +69,7 @@ defmodule BambooHR.TimeTrackingTest do
   end
 
   describe "store_clock_entries/2" do
-    test "successfully stores timesheet clock entries", %{bypass: bypass, config: config} do
+    test "successfully stores timesheet clock entries", %{config: config} do
       entries = [
         %{
           "employeeId" => "123",
@@ -89,12 +87,11 @@ defmodule BambooHR.TimeTrackingTest do
         }
       ]
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time_tracking/clock_entries/store",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == %{"items" => entries}
 
           conn
@@ -107,7 +104,7 @@ defmodule BambooHR.TimeTrackingTest do
                BambooHR.TimeTracking.store_clock_entries(config, entries)
     end
 
-    test "handles error when storing timesheet clock entries", %{bypass: bypass, config: config} do
+    test "handles error when storing timesheet clock entries", %{config: config} do
       entries = [
         %{
           "employeeId" => "123",
@@ -119,8 +116,7 @@ defmodule BambooHR.TimeTrackingTest do
 
       error_response = %{"error" => "Invalid time format"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time_tracking/clock_entries/store",
         fn conn ->
@@ -138,7 +134,7 @@ defmodule BambooHR.TimeTrackingTest do
   end
 
   describe "clock_in/3" do
-    test "successfully clocks in employee", %{bypass: bypass, config: config} do
+    test "successfully clocks in employee", %{config: config} do
       employee_id = 123
 
       clock_data = %{
@@ -150,12 +146,11 @@ defmodule BambooHR.TimeTrackingTest do
         "note" => "Starting work on project X"
       }
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time_tracking/employees/#{employee_id}/clock_in",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == clock_data
 
           conn
@@ -168,7 +163,7 @@ defmodule BambooHR.TimeTrackingTest do
                BambooHR.TimeTracking.clock_in(config, employee_id, clock_data)
     end
 
-    test "handles error when clocking in employee", %{bypass: bypass, config: config} do
+    test "handles error when clocking in employee", %{config: config} do
       employee_id = 123
 
       clock_data = %{
@@ -179,8 +174,7 @@ defmodule BambooHR.TimeTrackingTest do
 
       error_response = %{"error" => "Invalid timezone"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time_tracking/employees/#{employee_id}/clock_in",
         fn conn ->
@@ -198,7 +192,7 @@ defmodule BambooHR.TimeTrackingTest do
   end
 
   describe "clock_out/3" do
-    test "successfully clocks out employee", %{bypass: bypass, config: config} do
+    test "successfully clocks out employee", %{config: config} do
       employee_id = 123
 
       clock_data = %{
@@ -207,12 +201,11 @@ defmodule BambooHR.TimeTrackingTest do
         "timezone" => "America/New_York"
       }
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time_tracking/employees/#{employee_id}/clock_out",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == clock_data
 
           conn
@@ -225,7 +218,7 @@ defmodule BambooHR.TimeTrackingTest do
                BambooHR.TimeTracking.clock_out(config, employee_id, clock_data)
     end
 
-    test "handles error when clocking out employee", %{bypass: bypass, config: config} do
+    test "handles error when clocking out employee", %{config: config} do
       employee_id = 123
 
       clock_data = %{
@@ -237,8 +230,7 @@ defmodule BambooHR.TimeTrackingTest do
 
       error_response = %{"error" => "Invalid time format"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time_tracking/employees/#{employee_id}/clock_out",
         fn conn ->
@@ -256,14 +248,13 @@ defmodule BambooHR.TimeTrackingTest do
   end
 
   describe "list_clock_entries/2" do
-    test "lists a page of clock entries", %{bypass: bypass, config: config} do
+    test "lists a page of clock entries", %{config: config} do
       page = %{
         "data" => [%{"id" => 1, "employeeId" => 123}],
         "meta" => %{"page" => 1, "pageSize" => 50, "totalItems" => 1, "totalPages" => 1}
       }
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/clock-entries",
         fn conn ->
@@ -278,9 +269,8 @@ defmodule BambooHR.TimeTrackingTest do
       assert {:ok, ^page} = BambooHR.TimeTracking.list_clock_entries(config)
     end
 
-    test "passes filter, sort and paging as query params", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "passes filter, sort and paging as query params", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/clock-entries",
         fn conn ->
@@ -310,7 +300,7 @@ defmodule BambooHR.TimeTrackingTest do
   end
 
   describe "create_clock_entry/2" do
-    test "creates an entry", %{bypass: bypass, config: config} do
+    test "creates an entry", %{config: config} do
       entry_data = %{
         "employeeId" => 123,
         "start" => "2024-01-15T09:00:00-05:00",
@@ -318,12 +308,11 @@ defmodule BambooHR.TimeTrackingTest do
         "timezone" => "America/New_York"
       }
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time-tracking/clock-entries",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == entry_data
 
           conn
@@ -335,9 +324,8 @@ defmodule BambooHR.TimeTrackingTest do
       assert {:ok, %{"id" => 1}} = BambooHR.TimeTracking.create_clock_entry(config, entry_data)
     end
 
-    test "surfaces a timesheet conflict", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "surfaces a timesheet conflict", %{config: config} do
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time-tracking/clock-entries",
         fn conn -> Plug.Conn.resp(conn, 409, "") end
@@ -349,9 +337,8 @@ defmodule BambooHR.TimeTrackingTest do
   end
 
   describe "get_clock_entry/2" do
-    test "retrieves an entry", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "retrieves an entry", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/clock-entries/1",
         fn conn ->
@@ -366,13 +353,12 @@ defmodule BambooHR.TimeTrackingTest do
   end
 
   describe "update_clock_entry/3" do
-    test "sends a PATCH with only the changed fields", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "sends a PATCH with only the changed fields", %{config: config} do
+      expect_request(
         "PATCH",
         "/api/gateway.php/test_company/v1/time-tracking/clock-entries/1",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == %{"note" => "Corrected"}
 
           conn
@@ -387,9 +373,8 @@ defmodule BambooHR.TimeTrackingTest do
   end
 
   describe "delete_clock_entry/2" do
-    test "deletes an entry", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "deletes an entry", %{config: config} do
+      expect_request(
         "DELETE",
         "/api/gateway.php/test_company/v1/time-tracking/clock-entries/1",
         fn conn -> Plug.Conn.resp(conn, 204, "") end
@@ -400,15 +385,14 @@ defmodule BambooHR.TimeTrackingTest do
   end
 
   describe "create_clock_in/2 and create_clock_out/2" do
-    test "clocks an employee in", %{bypass: bypass, config: config} do
+    test "clocks an employee in", %{config: config} do
       clock_in_data = %{"employeeId" => 123, "timezone" => "America/New_York"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time-tracking/clock-ins",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == clock_in_data
 
           conn
@@ -421,13 +405,12 @@ defmodule BambooHR.TimeTrackingTest do
                BambooHR.TimeTracking.create_clock_in(config, clock_in_data)
     end
 
-    test "clocks an employee out", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "clocks an employee out", %{config: config} do
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time-tracking/clock-outs",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == %{"employeeId" => 123}
 
           conn
@@ -440,12 +423,8 @@ defmodule BambooHR.TimeTrackingTest do
                BambooHR.TimeTracking.create_clock_out(config, %{"employeeId" => 123})
     end
 
-    test "surfaces a conflict when the employee is not clocked in", %{
-      bypass: bypass,
-      config: config
-    } do
-      Bypass.expect_once(
-        bypass,
+    test "surfaces a conflict when the employee is not clocked in", %{config: config} do
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time-tracking/clock-outs",
         fn conn -> Plug.Conn.resp(conn, 409, "") end
@@ -457,9 +436,8 @@ defmodule BambooHR.TimeTrackingTest do
   end
 
   describe "hour entries" do
-    test "lists hour entries", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "lists hour entries", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/hour-entries",
         fn conn ->
@@ -476,15 +454,14 @@ defmodule BambooHR.TimeTrackingTest do
                BambooHR.TimeTracking.list_hour_entries(config, page_size: 10)
     end
 
-    test "creates an hour entry", %{bypass: bypass, config: config} do
+    test "creates an hour entry", %{config: config} do
       entry_data = %{"employeeId" => 123, "date" => "2024-01-15", "hours" => 8}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time-tracking/hour-entries",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == entry_data
 
           conn
@@ -496,9 +473,8 @@ defmodule BambooHR.TimeTrackingTest do
       assert {:ok, %{"id" => 5}} = BambooHR.TimeTracking.create_hour_entry(config, entry_data)
     end
 
-    test "retrieves an hour entry", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "retrieves an hour entry", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/hour-entries/5",
         fn conn ->
@@ -511,13 +487,12 @@ defmodule BambooHR.TimeTrackingTest do
       assert {:ok, %{"id" => 5}} = BambooHR.TimeTracking.get_hour_entry(config, 5)
     end
 
-    test "updates an hour entry", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "updates an hour entry", %{config: config} do
+      expect_request(
         "PATCH",
         "/api/gateway.php/test_company/v1/time-tracking/hour-entries/5",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == %{"hours" => 7.5}
 
           conn
@@ -530,9 +505,8 @@ defmodule BambooHR.TimeTrackingTest do
                BambooHR.TimeTracking.update_hour_entry(config, 5, %{"hours" => 7.5})
     end
 
-    test "deletes an hour entry", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "deletes an hour entry", %{config: config} do
+      expect_request(
         "DELETE",
         "/api/gateway.php/test_company/v1/time-tracking/hour-entries/5",
         fn conn -> Plug.Conn.resp(conn, 204, "") end
@@ -543,9 +517,8 @@ defmodule BambooHR.TimeTrackingTest do
   end
 
   describe "timesheets" do
-    test "lists timesheets", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "lists timesheets", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/timesheets",
         fn conn ->
@@ -562,9 +535,8 @@ defmodule BambooHR.TimeTrackingTest do
                BambooHR.TimeTracking.list_timesheets(config, filter: "status eq 'OPEN'")
     end
 
-    test "retrieves a timesheet", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "retrieves a timesheet", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/timesheets/9",
         fn conn ->
@@ -577,9 +549,8 @@ defmodule BambooHR.TimeTrackingTest do
       assert {:ok, %{"id" => 9}} = BambooHR.TimeTracking.get_timesheet(config, 9)
     end
 
-    test "retrieves a timesheet summary", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "retrieves a timesheet summary", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/timesheets/9/summary",
         fn conn ->
@@ -593,13 +564,12 @@ defmodule BambooHR.TimeTrackingTest do
                BambooHR.TimeTracking.get_timesheet_summary(config, 9)
     end
 
-    test "approves a timesheet", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "approves a timesheet", %{config: config} do
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time-tracking/timesheet-approvals",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
 
           assert Jason.decode!(body) == %{
                    "timesheetId" => 9,
@@ -616,9 +586,8 @@ defmodule BambooHR.TimeTrackingTest do
                BambooHR.TimeTracking.approve_timesheet(config, 9, "2024-01-15T17:00:00Z")
     end
 
-    test "surfaces a stale approval", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "surfaces a stale approval", %{config: config} do
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time-tracking/timesheet-approvals",
         fn conn -> Plug.Conn.resp(conn, 409, "") end
@@ -630,14 +599,13 @@ defmodule BambooHR.TimeTrackingTest do
   end
 
   describe "projects" do
-    test "lists projects", %{bypass: bypass, config: config} do
+    test "lists projects", %{config: config} do
       page = %{
         "data" => [%{"id" => 3, "name" => "Website rebuild"}],
         "meta" => %{"page" => 1, "pageSize" => 100, "totalItems" => 1, "totalPages" => 1}
       }
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/projects",
         fn conn ->
@@ -654,9 +622,8 @@ defmodule BambooHR.TimeTrackingTest do
                BambooHR.TimeTracking.list_projects(config, filter: "billable eq true")
     end
 
-    test "sends no query params without options", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "sends no query params without options", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/projects",
         fn conn ->
@@ -671,13 +638,12 @@ defmodule BambooHR.TimeTrackingTest do
       assert {:ok, %{"data" => []}} = BambooHR.TimeTracking.list_projects(config)
     end
 
-    test "creates a project", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "creates a project", %{config: config} do
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time-tracking/projects",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == %{"name" => "Website rebuild"}
 
           conn
@@ -690,9 +656,8 @@ defmodule BambooHR.TimeTrackingTest do
                BambooHR.TimeTracking.create_project(config, %{"name" => "Website rebuild"})
     end
 
-    test "retrieves a project", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "retrieves a project", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/projects/3",
         fn conn ->
@@ -706,13 +671,12 @@ defmodule BambooHR.TimeTrackingTest do
                BambooHR.TimeTracking.get_project(config, 3)
     end
 
-    test "updates a project", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "updates a project", %{config: config} do
+      expect_request(
         "PATCH",
         "/api/gateway.php/test_company/v1/time-tracking/projects/3",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == %{"archived" => true}
 
           conn
@@ -725,9 +689,8 @@ defmodule BambooHR.TimeTrackingTest do
                BambooHR.TimeTracking.update_project(config, 3, %{"archived" => true})
     end
 
-    test "deletes a project", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "deletes a project", %{config: config} do
+      expect_request(
         "DELETE",
         "/api/gateway.php/test_company/v1/time-tracking/projects/3",
         fn conn -> Plug.Conn.resp(conn, 204, "") end
@@ -736,9 +699,8 @@ defmodule BambooHR.TimeTrackingTest do
       assert {:ok, nil} = BambooHR.TimeTracking.delete_project(config, 3)
     end
 
-    test "surfaces a name clash", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "surfaces a name clash", %{config: config} do
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time-tracking/projects",
         fn conn -> Plug.Conn.resp(conn, 409, "") end
@@ -750,11 +712,11 @@ defmodule BambooHR.TimeTrackingTest do
   end
 
   describe "project tasks" do
-    test "sends no statuses when none are given", %{bypass: bypass, config: config} do
-      Bypass.expect(
-        bypass,
+    test "sends no statuses when none are given", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/projects/3/tasks",
+        3,
         fn conn ->
           assert conn.query_string == ""
 
@@ -770,9 +732,8 @@ defmodule BambooHR.TimeTrackingTest do
       end
     end
 
-    test "sends statuses as repeated params", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "sends statuses as repeated params", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/projects/3/tasks",
         fn conn ->
@@ -798,9 +759,8 @@ defmodule BambooHR.TimeTrackingTest do
                )
     end
 
-    test "accepts a single status as a string", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "accepts a single status as a string", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/projects/3/tasks",
         fn conn ->
@@ -817,9 +777,8 @@ defmodule BambooHR.TimeTrackingTest do
                BambooHR.TimeTracking.list_project_tasks(config, 3, statuses: "deleted")
     end
 
-    test "keeps statuses alongside filter and sort", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "keeps statuses alongside filter and sort", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/projects/3/tasks",
         fn conn ->
@@ -845,13 +804,12 @@ defmodule BambooHR.TimeTrackingTest do
                )
     end
 
-    test "creates a task", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "creates a task", %{config: config} do
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time-tracking/projects/3/tasks",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == %{"name" => "Design"}
 
           conn
@@ -864,9 +822,8 @@ defmodule BambooHR.TimeTrackingTest do
                BambooHR.TimeTracking.create_project_task(config, 3, %{"name" => "Design"})
     end
 
-    test "retrieves a task", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "retrieves a task", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/time-tracking/tasks/7",
         fn conn ->
@@ -879,13 +836,12 @@ defmodule BambooHR.TimeTrackingTest do
       assert {:ok, %{"id" => 7}} = BambooHR.TimeTracking.get_task(config, 7)
     end
 
-    test "updates a task", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "updates a task", %{config: config} do
+      expect_request(
         "PATCH",
         "/api/gateway.php/test_company/v1/time-tracking/tasks/7",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == %{"billable" => false}
 
           conn
@@ -898,9 +854,8 @@ defmodule BambooHR.TimeTrackingTest do
                BambooHR.TimeTracking.update_task(config, 7, %{"billable" => false})
     end
 
-    test "surfaces a duplicate task name", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "surfaces a duplicate task name", %{config: config} do
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/time-tracking/projects/3/tasks",
         fn conn -> Plug.Conn.resp(conn, 409, "") end
@@ -910,9 +865,8 @@ defmodule BambooHR.TimeTrackingTest do
                BambooHR.TimeTracking.create_project_task(config, 3, %{"name" => "Design"})
     end
 
-    test "deletes a task", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "deletes a task", %{config: config} do
+      expect_request(
         "DELETE",
         "/api/gateway.php/test_company/v1/time-tracking/tasks/7",
         fn conn -> Plug.Conn.resp(conn, 204, "") end
