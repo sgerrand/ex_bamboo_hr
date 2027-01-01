@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-brew install actionlint check-jsonschema
+brew install check-jsonschema
+brew tap jdx/arbitre https://github.com/jdx/arbitre
+brew install --cask jdx/arbitre/arbitre
 brew install akiomik/mado/mado
