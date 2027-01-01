@@ -4,7 +4,7 @@
     pre_commit: [
       {GitHoox.Hooks.Shell, run: "mix format --check-formatted", files: ~w(**/*.ex **/*.exs)},
       {GitHoox.Hooks.Shell,
-       run: "actionlint {files}", files: ~w(.github/workflows/*.yml .github/workflows/*.yaml)},
+       run: "arbitre {files}", files: ~w(.github/workflows/*.yml .github/workflows/*.yaml)},
       {GitHoox.Hooks.Shell,
        run: "check-jsonschema --builtin-schema vendor.github-workflows {files}",
        files: ~w(.github/workflows/*.yml .github/workflows/*.yaml)},

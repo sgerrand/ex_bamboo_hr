@@ -17,7 +17,7 @@ list of dependencies in `mix.exs`:
 ```elixir
 def deps do
   [
-    {:bamboo_hr, "~> 0.4.0"}
+    {:bamboo_hr, "~> 0.6.0"}
   ]
 end
 ```
@@ -280,7 +280,7 @@ mix setup
 ```
 
 `./bin/setup` installs
-[actionlint](https://github.com/rhysd/actionlint),
+[arbitre](https://github.com/jdx/arbitre),
 [check-jsonschema](https://github.com/python-jsonschema/check-jsonschema),
 and [mado](https://github.com/akiomik/mado)
 via Homebrew.
@@ -305,7 +305,7 @@ Hooks run automatically on `git commit` (configured in `.git_hoox.exs`):
 | Hook | Files |
 | --- | --- |
 | `mix format --check-formatted` | `*.ex`, `*.exs` |
-| `actionlint` | `.github/workflows/*.yml` |
+| `arbitre` | `.github/workflows/*.yml` |
 | `check-jsonschema` (workflow schema) | `.github/workflows/*.yml` |
 | `check-jsonschema` (dependabot schema) | `.github/dependabot.yml` |
 | `check-jsonschema` (release-please config) | `release-please-config.json` |

@@ -292,13 +292,13 @@ Company / Datasets / Employee / Files / Hiring / Metadata / Reports / Tables / T
   matrix values like `1.20`. That way a new patch release starts with a
   fresh `_build` instead of reusing one built by the older patch. Any
   new job that caches `_build` needs `id: setup-beam` on its setup step.
-- `actionlint` runs shellcheck on `run:` blocks.
+- `arbitre` runs shellcheck on `run:` blocks.
   Use `# shellcheck disable=SC1010` for `mix do` steps (false positive — `do` is a Mix keyword, not a shell keyword).
 
 ## Development Setup
 
 - Install dev tooling and activate hooks: `./bin/setup && mix setup`
-- `./bin/setup` installs actionlint and check-jsonschema via Homebrew, plus
+- `./bin/setup` installs arbitre and check-jsonschema via Homebrew, plus
   `mado` from the `akiomik/mado` tap.
 - `mix setup` runs `deps.get` then `git_hoox.install` to activate the
   pre-commit hooks managed by the [`git_hoox`](https://hex.pm/packages/git_hoox) Hex package.
