@@ -1,8 +1,8 @@
 defmodule BambooHR.MetadataTest do
-  use BambooHR.BypassCase, async: true
+  use BambooHR.HTTPCase, async: true
 
   describe "get_fields/1" do
-    test "successfully retrieves field metadata", %{bypass: bypass, config: config} do
+    test "successfully retrieves field metadata", %{config: config} do
       fields_data = %{
         "fields" => [
           %{
@@ -20,8 +20,7 @@ defmodule BambooHR.MetadataTest do
         ]
       }
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/meta/fields",
         fn conn ->
@@ -34,11 +33,10 @@ defmodule BambooHR.MetadataTest do
       assert {:ok, ^fields_data} = BambooHR.Metadata.get_fields(config)
     end
 
-    test "handles unauthorised error", %{bypass: bypass, config: config} do
+    test "handles unauthorised error", %{config: config} do
       error_response = %{"error" => "Unauthorized"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/meta/fields",
         fn conn ->
@@ -56,7 +54,7 @@ defmodule BambooHR.MetadataTest do
   end
 
   describe "get_tabular_fields/1" do
-    test "successfully retrieves tabular field metadata", %{bypass: bypass, config: config} do
+    test "successfully retrieves tabular field metadata", %{config: config} do
       tabular_data = %{
         "tabularFields" => [
           %{
@@ -68,8 +66,7 @@ defmodule BambooHR.MetadataTest do
         ]
       }
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/meta/tables",
         fn conn ->
@@ -82,11 +79,10 @@ defmodule BambooHR.MetadataTest do
       assert {:ok, ^tabular_data} = BambooHR.Metadata.get_tabular_fields(config)
     end
 
-    test "handles forbidden error", %{bypass: bypass, config: config} do
+    test "handles forbidden error", %{config: config} do
       error_response = %{"error" => "Forbidden"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/meta/tables",
         fn conn ->
@@ -104,7 +100,7 @@ defmodule BambooHR.MetadataTest do
   end
 
   describe "get_lists/1" do
-    test "successfully retrieves list field metadata", %{bypass: bypass, config: config} do
+    test "successfully retrieves list field metadata", %{config: config} do
       lists_data = %{
         "items" => [
           %{
@@ -124,8 +120,7 @@ defmodule BambooHR.MetadataTest do
         ]
       }
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/meta/lists",
         fn conn ->
@@ -138,11 +133,10 @@ defmodule BambooHR.MetadataTest do
       assert {:ok, ^lists_data} = BambooHR.Metadata.get_lists(config)
     end
 
-    test "handles not-found error", %{bypass: bypass, config: config} do
+    test "handles not-found error", %{config: config} do
       error_response = %{"error" => "Not Found"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/meta/lists",
         fn conn ->
@@ -160,11 +154,10 @@ defmodule BambooHR.MetadataTest do
   end
 
   describe "get_time_off_types/2" do
-    test "successfully retrieves time off types", %{bypass: bypass, config: config} do
+    test "successfully retrieves time off types", %{config: config} do
       types_data = [%{"id" => 1, "name" => "Vacation", "icon" => "calendar"}]
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/meta/time_off/types",
         fn conn ->
@@ -179,9 +172,8 @@ defmodule BambooHR.MetadataTest do
       assert {:ok, ^types_data} = BambooHR.Metadata.get_time_off_types(config)
     end
 
-    test "forwards optional mode param", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "forwards optional mode param", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/meta/time_off/types",
         fn conn ->
@@ -198,13 +190,12 @@ defmodule BambooHR.MetadataTest do
   end
 
   describe "get_time_off_policies/1" do
-    test "successfully retrieves company time off policies", %{bypass: bypass, config: config} do
+    test "successfully retrieves company time off policies", %{config: config} do
       policies_data = [
         %{"id" => 4, "timeOffTypeId" => 1, "name" => "Standard Vacation", "type" => "accruing"}
       ]
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/meta/time_off/policies",
         fn conn ->

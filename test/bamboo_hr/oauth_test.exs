@@ -1,15 +1,12 @@
 defmodule BambooHR.OAuthTest do
-  use ExUnit.Case, async: true
+  use BambooHR.HTTPCase, async: true
 
   setup do
-    bypass = Bypass.open()
-    token_url = "http://localhost:#{bypass.port}/token.php?request=token"
-
-    {:ok, bypass: bypass, token_url: token_url}
+    {:ok, token_url: "http://localhost/token.php?request=token"}
   end
 
   describe "refresh_token/1" do
-    test "exchanges a refresh token for a new pair", %{bypass: bypass, token_url: token_url} do
+    test "exchanges a refresh token for a new pair", %{token_url: token_url} do
       tokens = %{
         "access_token" => "new-access-token",
         "refresh_token" => "new-refresh-token",
@@ -17,11 +14,11 @@ defmodule BambooHR.OAuthTest do
         "expires_in" => 3600
       }
 
-      Bypass.expect_once(bypass, "POST", "/token.php", fn conn ->
+      expect_request("POST", "/token.php", fn conn ->
         conn = Plug.Conn.fetch_query_params(conn)
         assert conn.query_params == %{"request" => "token"}
 
-        {:ok, body, conn} = Plug.Conn.read_body(conn)
+        body = Req.Test.raw_body(conn)
 
         assert URI.decode_query(body) == %{
                  "grant_type" => "refresh_token",
@@ -49,11 +46,8 @@ defmodule BambooHR.OAuthTest do
                )
     end
 
-    test "returns an error for a rejected refresh token", %{
-      bypass: bypass,
-      token_url: token_url
-    } do
-      Bypass.expect_once(bypass, "POST", "/token.php", fn conn ->
+    test "returns an error for a rejected refresh token", %{token_url: token_url} do
+      expect_request("POST", "/token.php", fn conn ->
         Plug.Conn.resp(conn, 401, ~s({"error":"invalid_grant"}))
       end)
 
@@ -67,8 +61,8 @@ defmodule BambooHR.OAuthTest do
                )
     end
 
-    test "sends no Authorization header", %{bypass: bypass, token_url: token_url} do
-      Bypass.expect_once(bypass, "POST", "/token.php", fn conn ->
+    test "sends no Authorization header", %{token_url: token_url} do
+      expect_request("POST", "/token.php", fn conn ->
         assert Plug.Conn.get_req_header(conn, "authorization") == []
 
         conn

@@ -1,15 +1,11 @@
 defmodule BambooHR.TablesTest do
-  use BambooHR.BypassCase, async: true
+  use BambooHR.HTTPCase, async: true
 
   describe "get_table_data/3" do
-    test "successfully retrieves rows for an employee and table", %{
-      bypass: bypass,
-      config: config
-    } do
+    test "successfully retrieves rows for an employee and table", %{config: config} do
       rows_data = [%{"id" => "1", "employeeId" => "123", "payRate" => "50000.00"}]
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/employees/123/tables/compensation",
         fn conn ->
@@ -22,9 +18,8 @@ defmodule BambooHR.TablesTest do
       assert {:ok, ^rows_data} = BambooHR.Tables.get_table_data(config, 123, "compensation")
     end
 
-    test "accepts \"all\" as the employee ID", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "accepts \"all\" as the employee ID", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/employees/all/tables/compensation",
         fn conn ->
@@ -37,9 +32,8 @@ defmodule BambooHR.TablesTest do
       assert {:ok, []} = BambooHR.Tables.get_table_data(config, "all", "compensation")
     end
 
-    test "handles not-found error", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "handles not-found error", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/employees/123/tables/compensation",
         fn conn -> Plug.Conn.resp(conn, 404, "") end
@@ -51,15 +45,14 @@ defmodule BambooHR.TablesTest do
   end
 
   describe "create_table_row/4" do
-    test "successfully adds a row", %{bypass: bypass, config: config} do
+    test "successfully adds a row", %{config: config} do
       row_data = %{"date" => "2024-01-15", "payRate" => "55000.00"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1_1/employees/123/tables/compensation",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == row_data
           Plug.Conn.resp(conn, 200, "")
         end
@@ -68,9 +61,8 @@ defmodule BambooHR.TablesTest do
       assert {:ok, nil} = BambooHR.Tables.create_table_row(config, 123, "compensation", row_data)
     end
 
-    test "handles precondition-failed error", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "handles precondition-failed error", %{config: config} do
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1_1/employees/123/tables/compensation",
         fn conn -> Plug.Conn.resp(conn, 412, "") end
@@ -82,15 +74,14 @@ defmodule BambooHR.TablesTest do
   end
 
   describe "update_table_row/5" do
-    test "successfully updates a row", %{bypass: bypass, config: config} do
+    test "successfully updates a row", %{config: config} do
       row_data = %{"payRate" => "60000.00"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1_1/employees/123/tables/compensation/1",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == row_data
           Plug.Conn.resp(conn, 200, "")
         end
@@ -102,9 +93,8 @@ defmodule BambooHR.TablesTest do
   end
 
   describe "delete_table_row/4" do
-    test "successfully deletes a row", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "successfully deletes a row", %{config: config} do
+      expect_request(
         "DELETE",
         "/api/gateway.php/test_company/v1/employees/123/tables/compensation/1",
         fn conn ->
@@ -118,14 +108,10 @@ defmodule BambooHR.TablesTest do
                BambooHR.Tables.delete_table_row(config, 123, "compensation", "1")
     end
 
-    test "returns success: false when the row was not found", %{
-      bypass: bypass,
-      config: config
-    } do
+    test "returns success: false when the row was not found", %{config: config} do
       response = %{"success" => false, "error" => "Row not found"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "DELETE",
         "/api/gateway.php/test_company/v1/employees/123/tables/compensation/999",
         fn conn ->
@@ -139,9 +125,8 @@ defmodule BambooHR.TablesTest do
                BambooHR.Tables.delete_table_row(config, 123, "compensation", "999")
     end
 
-    test "handles conflict error", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "handles conflict error", %{config: config} do
+      expect_request(
         "DELETE",
         "/api/gateway.php/test_company/v1/employees/123/tables/compensation/1",
         fn conn -> Plug.Conn.resp(conn, 409, "") end
@@ -153,7 +138,7 @@ defmodule BambooHR.TablesTest do
   end
 
   describe "get_changed_table_data/3" do
-    test "successfully retrieves changed table data", %{bypass: bypass, config: config} do
+    test "successfully retrieves changed table data", %{config: config} do
       changed_data = %{
         "table" => "compensation",
         "employees" => %{
@@ -161,8 +146,7 @@ defmodule BambooHR.TablesTest do
         }
       }
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/employees/changed/tables/compensation",
         fn conn ->
@@ -182,9 +166,8 @@ defmodule BambooHR.TablesTest do
                )
     end
 
-    test "handles bad-request error for invalid since", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "handles bad-request error for invalid since", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/employees/changed/tables/compensation",
         fn conn -> Plug.Conn.resp(conn, 400, "") end

@@ -1,5 +1,5 @@
 defmodule BambooHR.ClientTest do
-  use BambooHR.BypassCase, async: true
+  use BambooHR.HTTPCase, async: true
 
   doctest BambooHR.Client
 
@@ -11,15 +11,15 @@ defmodule BambooHR.ClientTest do
       assert config.base_url == "https://acme.bamboohr.com/api"
     end
 
-    test "leaves the company domain out of the request path", %{bypass: bypass} do
+    test "leaves the company domain out of the request path" do
       config =
         BambooHR.Client.new(
           company_domain: "test_company",
           auth: {:bearer, "token_123"},
-          base_url: bypass_url(bypass, "/api")
+          base_url: "http://localhost/api"
         )
 
-      Bypass.expect_once(bypass, "GET", "/api/v1/employees/directory", fn conn ->
+      expect_request("GET", "/api/v1/employees/directory", fn conn ->
         assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer token_123"]
 
         conn
@@ -30,15 +30,15 @@ defmodule BambooHR.ClientTest do
       assert {:ok, %{"employees" => []}} = BambooHR.Employee.get_directory(config)
     end
 
-    test "targets other API versions on the same host", %{bypass: bypass} do
+    test "targets other API versions on the same host" do
       config =
         BambooHR.Client.new(
           company_domain: "test_company",
           auth: {:bearer, "token_123"},
-          base_url: bypass_url(bypass, "/api")
+          base_url: "http://localhost/api"
         )
 
-      Bypass.expect_once(bypass, "GET", "/api/v1_2/datasets", fn conn ->
+      expect_request("GET", "/api/v1_2/datasets", fn conn ->
         conn
         |> Plug.Conn.put_resp_header("content-type", "application/json")
         |> Plug.Conn.resp(200, Jason.encode!(%{"datasets" => []}))
@@ -165,8 +165,8 @@ defmodule BambooHR.ClientTest do
   end
 
   describe "URL normalization" do
-    test "tolerates base_url with trailing slash", %{bypass: bypass} do
-      base_url = "http://localhost:#{bypass.port}/api/gateway.php/"
+    test "tolerates base_url with trailing slash" do
+      base_url = "http://localhost/api/gateway.php/"
 
       config =
         BambooHR.Client.new(
@@ -175,8 +175,7 @@ defmodule BambooHR.ClientTest do
           base_url: base_url
         )
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/test_path",
         fn conn -> Plug.Conn.resp(conn, 200, "") end
@@ -185,9 +184,8 @@ defmodule BambooHR.ClientTest do
       assert {:ok, nil} = BambooHR.Client.get("/test_path", config)
     end
 
-    test "tolerates path missing leading slash", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "tolerates path missing leading slash", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/test_path",
         fn conn -> Plug.Conn.resp(conn, 200, "") end
@@ -198,9 +196,8 @@ defmodule BambooHR.ClientTest do
   end
 
   describe "api_version opt" do
-    test "defaults to v1 when omitted", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "defaults to v1 when omitted", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/test_path",
         fn conn -> Plug.Conn.resp(conn, 200, "") end
@@ -209,9 +206,8 @@ defmodule BambooHR.ClientTest do
       assert {:ok, nil} = BambooHR.Client.get("/test_path", config)
     end
 
-    test "targets a different version segment when given", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "targets a different version segment when given", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1_2/datasets",
         fn conn -> Plug.Conn.resp(conn, 200, "") end
@@ -220,9 +216,8 @@ defmodule BambooHR.ClientTest do
       assert {:ok, nil} = BambooHR.Client.get("/datasets", config, api_version: "v1_2")
     end
 
-    test "works for POST too", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "works for POST too", %{config: config} do
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v2/datasets/employee/data",
         fn conn -> Plug.Conn.resp(conn, 200, "") end
@@ -269,11 +264,10 @@ defmodule BambooHR.ClientTest do
   end
 
   describe "get/3" do
-    test "successfully makes GET request", %{bypass: bypass, config: config} do
+    test "successfully makes GET request", %{config: config} do
       response_data = %{"key" => "value"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/test_path",
         fn conn ->
@@ -286,9 +280,8 @@ defmodule BambooHR.ClientTest do
       assert {:ok, ^response_data} = BambooHR.Client.get("/test_path", config)
     end
 
-    test "handles 200 response with empty body", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "handles 200 response with empty body", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/test_path",
         fn conn ->
@@ -299,11 +292,10 @@ defmodule BambooHR.ClientTest do
       assert {:ok, nil} = BambooHR.Client.get("/test_path", config)
     end
 
-    test "handles error response for GET", %{bypass: bypass, config: config} do
+    test "handles error response for GET", %{config: config} do
       error_response = %{"error" => "Not found"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/test_path",
         fn conn ->
@@ -319,9 +311,8 @@ defmodule BambooHR.ClientTest do
       assert Jason.decode!(body) == error_response
     end
 
-    test "handles unexpected error for GET", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "handles unexpected error for GET", %{config: config} do
+      expect_request(
         "GET",
         "/api/gateway.php/test_company/v1/test_path",
         fn conn ->
@@ -337,16 +328,15 @@ defmodule BambooHR.ClientTest do
   end
 
   describe "post/3" do
-    test "successfully makes POST request", %{bypass: bypass, config: config} do
+    test "successfully makes POST request", %{config: config} do
       request_data = %{"request" => "data"}
       response_data = %{"key" => "value"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/test_path",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == request_data
 
           conn
@@ -359,9 +349,8 @@ defmodule BambooHR.ClientTest do
                BambooHR.Client.post("/test_path", config, json: request_data)
     end
 
-    test "handles 200 response with empty body", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "handles 200 response with empty body", %{config: config} do
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/test_path",
         fn conn ->
@@ -372,11 +361,10 @@ defmodule BambooHR.ClientTest do
       assert {:ok, nil} = BambooHR.Client.post("/test_path", config, json: %{})
     end
 
-    test "handles 201 response with JSON body", %{bypass: bypass, config: config} do
+    test "handles 201 response with JSON body", %{config: config} do
       response_data = %{"id" => 42}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/test_path",
         fn conn ->
@@ -390,11 +378,10 @@ defmodule BambooHR.ClientTest do
                BambooHR.Client.post("/test_path", config, json: %{})
     end
 
-    test "handles 5xx server error", %{bypass: bypass, config: config} do
+    test "handles 5xx server error", %{config: config} do
       error_response = %{"error" => "Internal Server Error"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/test_path",
         fn conn ->
@@ -410,12 +397,11 @@ defmodule BambooHR.ClientTest do
       assert Jason.decode!(body) == error_response
     end
 
-    test "handles error response for POST", %{bypass: bypass, config: config} do
+    test "handles error response for POST", %{config: config} do
       request_data = %{"request" => "data"}
       error_response = %{"error" => "Bad request"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "POST",
         "/api/gateway.php/test_company/v1/test_path",
         fn conn ->
@@ -433,16 +419,15 @@ defmodule BambooHR.ClientTest do
   end
 
   describe "put/3" do
-    test "successfully makes PUT request", %{bypass: bypass, config: config} do
+    test "successfully makes PUT request", %{config: config} do
       request_data = %{"request" => "data"}
       response_data = %{"key" => "value"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "PUT",
         "/api/gateway.php/test_company/v1/test_path",
         fn conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          body = Req.Test.raw_body(conn)
           assert Jason.decode!(body) == request_data
 
           conn
@@ -455,9 +440,8 @@ defmodule BambooHR.ClientTest do
                BambooHR.Client.put("/test_path", config, json: request_data)
     end
 
-    test "handles 200 response with empty body", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "handles 200 response with empty body", %{config: config} do
+      expect_request(
         "PUT",
         "/api/gateway.php/test_company/v1/test_path",
         fn conn ->
@@ -468,11 +452,10 @@ defmodule BambooHR.ClientTest do
       assert {:ok, nil} = BambooHR.Client.put("/test_path", config, json: %{})
     end
 
-    test "handles error response for PUT", %{bypass: bypass, config: config} do
+    test "handles error response for PUT", %{config: config} do
       error_response = %{"error" => "Bad request"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "PUT",
         "/api/gateway.php/test_company/v1/test_path",
         fn conn ->
@@ -490,9 +473,8 @@ defmodule BambooHR.ClientTest do
   end
 
   describe "delete/3" do
-    test "successfully makes DELETE request", %{bypass: bypass, config: config} do
-      Bypass.expect_once(
-        bypass,
+    test "successfully makes DELETE request", %{config: config} do
+      expect_request(
         "DELETE",
         "/api/gateway.php/test_company/v1/test_path",
         fn conn ->
@@ -503,11 +485,10 @@ defmodule BambooHR.ClientTest do
       assert {:ok, nil} = BambooHR.Client.delete("/test_path", config)
     end
 
-    test "handles error response for DELETE", %{bypass: bypass, config: config} do
+    test "handles error response for DELETE", %{config: config} do
       error_response = %{"error" => "Not found"}
 
-      Bypass.expect_once(
-        bypass,
+      expect_request(
         "DELETE",
         "/api/gateway.php/test_company/v1/test_path",
         fn conn ->
@@ -630,15 +611,23 @@ defmodule BambooHR.ClientTest do
   end
 
   describe "network errors" do
-    test "handles connection failure for GET", %{bypass: bypass, config: config} do
-      Bypass.down(bypass)
+    test "handles connection failure for GET", %{config: config} do
+      expect_request(
+        "GET",
+        "/api/gateway.php/test_company/v1/test_path",
+        &Req.Test.transport_error(&1, :econnrefused)
+      )
 
       assert {:error, %BambooHR.Error{reason: :transport_error, exception: %Req.TransportError{}}} =
                BambooHR.Client.get("/test_path", config, retry: false)
     end
 
-    test "handles connection failure for POST", %{bypass: bypass, config: config} do
-      Bypass.down(bypass)
+    test "handles connection failure for POST", %{config: config} do
+      expect_request(
+        "POST",
+        "/api/gateway.php/test_company/v1/test_path",
+        &Req.Test.transport_error(&1, :econnrefused)
+      )
 
       assert {:error, %BambooHR.Error{reason: :transport_error, exception: %Req.TransportError{}}} =
                BambooHR.Client.post("/test_path", config, json: %{}, retry: false)
@@ -678,11 +667,10 @@ defmodule BambooHR.ClientTest do
     end
 
     test "emits start and stop on success", %{
-      bypass: bypass,
       config: config,
       telemetry_ref: ref
     } do
-      Bypass.expect_once(bypass, "GET", "/api/gateway.php/test_company/v1/ok", fn conn ->
+      expect_request("GET", "/api/gateway.php/test_company/v1/ok", fn conn ->
         conn
         |> Plug.Conn.put_resp_header("content-type", "application/json")
         |> Plug.Conn.resp(200, Jason.encode!(%{"ok" => true}))
@@ -703,11 +691,10 @@ defmodule BambooHR.ClientTest do
     end
 
     test "emits stop with status on HTTP error", %{
-      bypass: bypass,
       config: config,
       telemetry_ref: ref
     } do
-      Bypass.expect_once(bypass, "GET", "/api/gateway.php/test_company/v1/missing", fn conn ->
+      expect_request("GET", "/api/gateway.php/test_company/v1/missing", fn conn ->
         conn
         |> Plug.Conn.put_resp_header("content-type", "application/json")
         |> Plug.Conn.resp(404, Jason.encode!(%{"error" => "not found"}))
@@ -721,11 +708,14 @@ defmodule BambooHR.ClientTest do
     end
 
     test "emits stop with reason on transport error", %{
-      bypass: bypass,
       config: config,
       telemetry_ref: ref
     } do
-      Bypass.down(bypass)
+      expect_request(
+        "GET",
+        "/api/gateway.php/test_company/v1/down",
+        &Req.Test.transport_error(&1, :econnrefused)
+      )
 
       assert {:error, %BambooHR.Error{reason: :transport_error}} =
                BambooHR.Client.get("/down", config, retry: false)
