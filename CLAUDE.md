@@ -278,9 +278,9 @@ Company / Datasets / Employee / Files / Hiring / Metadata / Reports / Tables / T
   `dialyzer`, `docs`, and `lint` are in the `required` job's `needs:`
   list; `coverage` is not.
 - `required` is the one job branch protection checks. It needs `test`,
-  `docs`, `dialyzer`, `lint`, and `lint-markdown`. It runs with `if: always()` and
-  exits 1 if any of those failed, was cancelled, or was skipped. Both
-  parts matter: without `if: always()` a failed dependency would leave
+  `docs`, `dialyzer`, `lint`, `lint-github-actions`, and `lint-markdown`. It
+  runs with `if: always()` and exits 1 if any of those failed, was cancelled,
+  or was skipped. Both parts matter: without `if: always()` a failed dependency would leave
   `required` skipped, and branch protection treats a skipped check as not
   failed. The job reads `needs.*.result` and nothing else, so it runs with
   `permissions: {}`.
@@ -292,7 +292,8 @@ Company / Datasets / Employee / Files / Hiring / Metadata / Reports / Tables / T
   matrix values like `1.20`. That way a new patch release starts with a
   fresh `_build` instead of reusing one built by the older patch. Any
   new job that caches `_build` needs `id: setup-beam` on its setup step.
-- `arbitre` runs shellcheck on `run:` blocks.
+- `lint-github-actions` runs `arbitre`, set up in `.github/arbitre.yaml`.
+  `arbitre` runs shellcheck on `run:` blocks.
   Use `# shellcheck disable=SC1010` for `mix do` steps (false positive — `do` is a Mix keyword, not a shell keyword).
 
 ## Development Setup

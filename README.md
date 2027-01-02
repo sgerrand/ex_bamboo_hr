@@ -305,7 +305,7 @@ Hooks run automatically on `git commit` (configured in `.git_hoox.exs`):
 | Hook | Files |
 | --- | --- |
 | `mix format --check-formatted` | `*.ex`, `*.exs` |
-| `arbitre` | `.github/workflows/*.yml` |
+| `arbitre` | `.github/workflows/*.yml`, `.github/workflows/*.yaml` |
 | `check-jsonschema` (workflow schema) | `.github/workflows/*.yml` |
 | `check-jsonschema` (dependabot schema) | `.github/dependabot.yml` |
 | `check-jsonschema` (release-please config) | `release-please-config.json` |
